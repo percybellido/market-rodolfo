@@ -10,6 +10,16 @@ urlpatterns = [
         name='venta-index',
     ),
     path(
+    'producto/buscar/',
+    views.BuscarProductoView.as_view(),
+    name='producto-buscar',
+    ),
+    path(
+        'carshop/editar/<pk>/',
+        views.CarShopEditView.as_view(),
+        name='carshop-edit',
+    ),
+    path(
         'carshop/addview/<pk>/', 
         views.CarShopAddView.as_view(),
         name='carshop-add',
@@ -53,6 +63,11 @@ urlpatterns = [
     'venta/voucher-imin-test/',
     views.VentaVoucherIminTest.as_view(),
     name='venta-voucher_imin_test',
+    ),
+    path(
+    'venta/prueba-columnas/',
+    views.PruebaColumnasView.as_view(),
+    name='venta-prueba_columnas',
     ),
     path(
         'venta/ultimas-ventas/', 

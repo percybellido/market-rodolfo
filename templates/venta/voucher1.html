@@ -1,0 +1,152 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <style>
+    body {
+        font-family: monospace;
+        font-size: 12px;
+        width: 80mm;
+        margin: 0 auto;
+    }
+    .centrado { text-align: center; }
+    .derecha { text-align: right; }
+    .linea {
+        border-top: 1px dashed #000;
+        margin: 4px 0;
+    }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+:...skipping...
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <style>
+    body {
+        font-family: monospace;
+        font-size: 12px;
+        width: 80mm;
+        margin: 0 auto;
+    }
+    .centrado { text-align: center; }
+    .derecha { text-align: right; }
+    .linea {
+        border-top: 1px dashed #000;
+        margin: 4px 0;
+    }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+:...skipping...
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <style>
+    body {
+        font-family: monospace;
+        font-size: 12px;
+        width: 80mm;
+        margin: 0 auto;
+    }
+    .centrado { text-align: center; }
+    .derecha { text-align: right; }
+    .linea {
+        border-top: 1px dashed #000;
+        margin: 4px 0;
+    }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    td {
+        padding: 2px 0;
+        vertical-align: top;
+    }
+    .total {
+        font-weight: bold;
+        font-size: 13px;
+    }
+
+    @media print {
+        
+        body {
+            width: 80mm;
+            margin: 0;
+            padding: 0;
+        }
+    }
+</style>
+</head>
+<body>
+
+    <div class="centrado">
+        <strong>MiniMarket Rodolfo</strong><br>
+        Fecha: {{ venta.date_sale|date:"d/m/Y H:i" }}<br>
+        <div class="linea"></div>
+    </div>
+
+    <p>Cantidad de productos: {{ venta.count }}</p>
+    <p>Tipo de Pago: {{ venta.get_type_invoce_display }}</p>
+
+    <div class="linea"></div>
+    <strong>Productos:</strong>
+
+    <table>
+        {% for producto in detalle_productos %}
+        <tr>
+            <td>
+                {{ producto.product.name|truncatechars:20 }}<br>
+                {{ producto.count }} x {{ producto.price_sale|floatformat:2 }}
+            </td>
+            <td class="derecha">
+                S/. {{ producto.subtotal|floatformat:2 }}
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+
+    <div class="linea"></div>
+    <table>
+        <tr>
+            <td class="derecha total">TOTAL:</td>
+            <td class="derecha total">S/. {{ venta.amount|floatformat:2 }}</td>
+        </tr>
+    </table>
+
+    <div class="linea"></div>
+    <p class="centrado">¡Gracias por su compra!</p>
+
+    <div class="centrado no-print" style="margin-top: 10px;">
+    <a href="{% url 'venta_app:venta-index' %}" style="font-size: 11px;">Volver al inicio</a>
+    </div>
+
+    <script>
+    window.addEventListener('load', function () {
+    
+    var alturaMm = document.body.getBoundingClientRect().height * 25.4 / 96;
+
+    
+    var style = document.createElement('style');
+    style.textContent = '@page { size: 80mm ' + Math.ceil(alturaMm + 2) + 'mm; margin: 0; }';
+    document.head.appendChild(style);
+
+    
+    window.print();
+});
+    var volverAlIndex = "{% url 'venta_app:venta-index' %}";
+
+    window.onafterprint = function () {
+        window.location.href = volverAlIndex;
+    };
+
+    setTimeout(function () {
+        window.location.href = volverAlIndex;
+    }, 15000);
+</script>
+</body>
+</html>

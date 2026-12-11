@@ -1,0 +1,130 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prueba de columnas iMin</title>
+
+    {% load static %}
+    <script src="{% static 'js/imin-printer.min.js' %}"></script>
+</head>
+
+<body>
+
+    <h3>Prueba de impresión iMin</h3>
+    <div id="estado">Preparando impresión...</div>
+
+    <script>
+        async function imprimirColumnas() {
+            const estado = document.getElementById("estado");
+
+            try {
+                const printer = new IminPrinter();
+
+                estado.textContent = "Conectando con iMin Swan2...";
+
+                const conectado = await printer.connect();
+
+                if (!conectado) {
+                    throw new Error("No se pudo conectar con la impresora.");
+                }
+
+                estado.textContent = "Impresora conectada. Imprimiendo...";
+
+                printer.initPrinter();
+                printer.setTextWidth(576);
+
+                // Encabezado
+                printer.setAlignment(1);
+                printer.setTextSize(28);
+                printer.setTextStyle(1);
+                printer.printText("MINIMARKET RODOLFO");
+
+                printer.setTextStyle(0);
+                printer.setTextSize(20);
+                printer.printText("PRUEBA DE COLUMNAS");
+
+                printer.printText("\n");
+
+                // Alineación izquierda para encabezados de texto
+                printer.setAlignment(0);
+
+                // Anchos de las cuatro columnas
+                const anchos = [276, 60, 100, 140];
+
+                // Alineaciones: izquierda, derecha, derecha, derecha
+                const alineaciones = [0, 2, 2, 2];
+
+                // Tamaño por columna
+                const tamanos = [20, 20, 20, 20];
+
+                // Encabezados
+                printer.printColumnsText(
+                    ["PRODUCTO", "CANT.", "P.UNIT.", "IMPORTE"],
+                    anchos,
+                    alineaciones,
+                    tamanos,
+                    576
+                );
+
+                // Productos de prueba
+                printer.printColumnsText(
+                    ["Arroz extra", "2", "4.50", "9.00"],
+                    anchos,
+                    alineaciones,
+                    tamanos,
+                    576
+                );
+
+                printer.printColumnsText(
+                    ["Azucar rubia", "3", "3.80", "11.40"],
+                    anchos,
+                    alineaciones,
+                    tamanos,
+                    576
+                );
+
+                printer.printColumnsText(
+                    ["Aceite vegetal", "1", "8.50", "8.50"],
+                    anchos,
+                    alineaciones,
+                    tamanos,
+                    576
+                );
+
+                // Total alineado con la columna de importes
+                printer.setTextStyle(1);
+
+                printer.printColumnsText(
+                    ["", "", "TOTAL:", "28.90"],
+                    anchos,
+                    alineaciones,
+                    tamanos,
+                    576
+                );
+
+                printer.setTextStyle(0);
+                printer.printText("\n");
+
+                // Despedida
+                printer.setAlignment(1);
+                printer.printText("¡GRACIAS POR SU COMPRA!");
+
+                printer.printText("\n\n");
+                printer.partialCut();
+
+                estado.textContent =
+                    "Comandos enviados. Verifica la impresión.";
+
+            } catch (error) {
+                console.error("Error:", error);
+                estado.textContent = "Error: " + error.message;
+            }
+        }
+
+        window.addEventListener("load", imprimirColumnas);
+    </script>
+
+</body>
+</html>

@@ -27,10 +27,27 @@
         {{ form.barcode }}
       </div>
 
-      <!-- Producto sin código -->
+      <!-- Buscador de productos sin código -->
       <div class="col-12 col-sm-6 col-md-4">
         <label class="form-label">Producto (sin código):</label>
-        {{ form.product }}
+
+        <div class="position-relative">
+          <input
+            type="text"
+            id="buscar-producto"
+            class="form-control"
+            placeholder="Escriba el nombre del producto..."
+            autocomplete="off"
+          >
+
+          {{ form.product.as_hidden }}
+
+          <div
+            id="resultados-productos"
+            class="list-group position-absolute w-100 shadow"
+            style="z-index: 1050; display: none; max-height: 250px; overflow-y: auto;"
+          ></div>
+        </div>
       </div>
 
       <!-- Cantidad -->
@@ -69,7 +86,7 @@
               <th scope="col">Nombre</th>
               <th scope="col">Precio (S/)</th>
               <th scope="col">Cantidad</th>
-              <th colspan="3" class="text-center">Acciones</th>
+              <th colspan="4" class="text-center">Acciones</th>
             </tr>
           </thead>
           <tbody>
@@ -96,6 +113,21 @@
                   </form>
                 </td>
 
+                <!-- Editar cantidad -->
+                <td>
+                  <button
+                  type="button"
+                  class="btn btn-sm btn-secondary btn-editar-cantidad"
+                  data-url="{% url 'venta_app:carshop-edit' producto.id %}"
+                  data-count="{{ producto.count }}"
+                  data-bs-toggle="modal"
+                  data-bs-target="#modalEditarCantidad"
+                  title="Editar cantidad"
+                >
+                  <i class="bi bi-pencil"></i>
+                </button>
+                </td>
+
                 <!-- Eliminar -->
                 <td>
                   <form action="{% url 'venta_app:carshop-delete' producto.id %}" method="POST">
@@ -106,7 +138,7 @@
               </tr>
             {% empty %}
               <tr>
-                <td colspan="7" class="text-center text-muted">No hay productos en el carrito.</td>
+                <td colspan="8" class="text-center text-muted">No hay productos en el carrito.</td>
               </tr>
             {% endfor %}
           </tbody>
@@ -114,6 +146,67 @@
       </div>
     </div>
 
+    <!-- Modal para editar cantidad -->
+    <div class="modal fade" id="modalEditarCantidad"
+        tabindex="-1" aria-hidden="true">
+
+      <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content shadow border-0">
+
+          <div class="modal-header bg-light">
+            <h5 class="modal-title">
+              <i class="bi bi-pencil-square me-2"></i>
+              Editar cantidad
+            </h5>
+
+            <button type="button" class="btn-close"
+                    data-bs-dismiss="modal"
+                    aria-label="Cerrar"></button>
+          </div>
+
+          <form id="formEditarCantidad" method="POST">
+
+            {% csrf_token %}
+
+            <div class="modal-body">
+
+              <label for="nueva-cantidad" class="form-label">
+                Nueva cantidad:
+              </label>
+
+              <input
+                type="number"
+                name="count"
+                id="nueva-cantidad"
+                class="form-control"
+                min="0.01"
+                step="0.01"
+                required
+              >
+
+              <div class="form-text">
+                Ingrese la cantidad que desea establecer.
+              </div>
+
+            </div>
+
+            <div class="modal-footer">
+              <button type="button" class="btn btn-outline-secondary"
+                      data-bs-dismiss="modal">
+                Cancelar
+              </button>
+
+              <button type="submit" class="btn btn-primary">
+                <i class="bi bi-check-lg me-1"></i>
+                Actualizar
+              </button>
+            </div>
+
+          </form>
+
+        </div>
+      </div>
+    </div>
     <!-- Panel lateral -->
     <div class="col-12 col-md-4 mt-4 mt-md-0">
       <div class="alert alert-success text-center shadow-sm">
@@ -184,4 +277,136 @@
     </div>
   </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+  // ==========================================
+  // BUSCADOR AJAX DE PRODUCTOS
+  // ==========================================
+
+  const buscador = document.getElementById('buscar-producto');
+  const campoProducto = document.getElementById('id_product');
+  const resultados = document.getElementById('resultados-productos');
+
+  const urlBuscar = "{% url 'venta_app:producto-buscar' %}";
+
+  let temporizador = null;
+
+  buscador.addEventListener('input', function () {
+
+    const termino = this.value.trim();
+
+    // Limpiar selección anterior
+    campoProducto.value = '';
+
+    clearTimeout(temporizador);
+
+    if (termino.length < 2) {
+      resultados.style.display = 'none';
+      resultados.innerHTML = '';
+      return;
+    }
+
+    temporizador = setTimeout(function () {
+
+      fetch(`${urlBuscar}?q=${encodeURIComponent(termino)}`)
+        .then(response => {
+          if (!response.ok) {
+            throw new Error('Error al buscar productos');
+          }
+          return response.json();
+        })
+        .then(data => {
+
+          resultados.innerHTML = '';
+
+          if (data.productos.length === 0) {
+            resultados.innerHTML =
+              '<div class="list-group-item text-muted">No se encontraron productos.</div>';
+
+            resultados.style.display = 'block';
+            return;
+          }
+
+          data.productos.forEach(producto => {
+
+            const opcion = document.createElement('button');
+
+            opcion.type = 'button';
+            opcion.className = 'list-group-item list-group-item-action';
+
+            opcion.textContent =
+              `${producto.name} - S/ ${producto.price}`;
+
+            opcion.addEventListener('click', function () {
+
+              buscador.value = producto.name;
+              campoProducto.value = producto.id;
+
+              resultados.style.display = 'none';
+              resultados.innerHTML = '';
+
+            });
+
+            resultados.appendChild(opcion);
+
+          });
+
+          resultados.style.display = 'block';
+
+        })
+        .catch(error => {
+          console.error(error);
+          resultados.style.display = 'none';
+        });
+
+    }, 300);
+
+  });
+
+  // Cerrar sugerencias al hacer clic fuera
+  document.addEventListener('click', function (event) {
+
+    if (!buscador.contains(event.target) &&
+        !resultados.contains(event.target)) {
+
+      resultados.style.display = 'none';
+    }
+
+  });
+
+
+  // ==========================================
+  // MODAL PARA EDITAR CANTIDAD
+  // ==========================================
+
+  // ==========================================
+// MODAL PARA EDITAR CANTIDAD
+// ==========================================
+
+const modalEditar = document.getElementById('modalEditarCantidad');
+const formularioEditar = document.getElementById('formEditarCantidad');
+const nuevaCantidad = document.getElementById('nueva-cantidad');
+
+// Asignar URL y cantidad actual
+modalEditar.addEventListener('show.bs.modal', function (event) {
+
+    const boton = event.relatedTarget;
+
+    formularioEditar.action = boton.dataset.url;
+    nuevaCantidad.value = boton.dataset.count;
+
+});
+
+// Activar el campo al terminar de abrir el modal
+modalEditar.addEventListener('shown.bs.modal', function () {
+
+    nuevaCantidad.focus();
+    nuevaCantidad.select();
+
+});
+
+});
+</script>
 {% endblock %}

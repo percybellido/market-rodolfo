@@ -1,6 +1,6 @@
 # django
-from django.http import HttpResponseRedirect, HttpResponse
-from django.shortcuts import render
+from django.http import HttpResponseRedirect, HttpResponse, JsonResponse
+from django.shortcuts import render, get_object_or_404
 from django.urls import reverse_lazy, reverse
 from django.views.generic import (
     View,
@@ -20,7 +20,7 @@ from applications.users.models import User
 from applications.users.mixins import VentasPermisoMixin
 #
 from .models import Sale, SaleDetail, CarShop
-from .forms import VentaForm, VentaVoucherForm
+from .forms import VentaForm, VentaVoucherForm, CarShopEditForm
 from .functions import procesar_venta
 
 
@@ -59,37 +59,24 @@ class AddCarView(VentasPermisoMixin, FormView):
                 return HttpResponseRedirect(reverse('venta_app:venta-index'))
 
         # 🧩 Caso 2: sin código de barras
+        # Caso 2: producto seleccionado mediante AJAX
         elif product:
-            productos = list(
-                Product.objects.filter(
+            try:
+                product_obj = Product.objects.get(
+                    pk=product,
                     barcode__isnull=True,
-                    name__icontains=product
-                )[:2]
-            )
-
-            if len(productos) == 1:
-                product_obj = productos[0]
-            elif len(productos)> 1:
-                messages.warning(
-                    self.request,
-                    f"⚠️ Se encontraron {productos.count()} coincidencias para '{product}', refine la búsqueda.",
-                    extra_tags='warning'
+                    anulate=False
                 )
-                return HttpResponseRedirect(reverse('venta_app:venta-index'))
-            else:
+
+            except Product.DoesNotExist:
                 messages.error(
                     self.request,
-                    f"❌ No se encontró ningún producto llamado '{product}'.",
+                    "No se encontró el producto seleccionado.",
                     extra_tags='danger'
                 )
-                return HttpResponseRedirect(reverse('venta_app:venta-index'))
-        else:
-            messages.error(
-                self.request,
-                "❌ Debes ingresar un código de barras o el nombre del producto.",
-                extra_tags='danger'
-            )
-            return HttpResponseRedirect(reverse('venta_app:venta-index'))
+                return HttpResponseRedirect(
+                    reverse('venta_app:venta-index')
+                )
 
         # 🧾 Agregar o actualizar producto en el carrito del usuario
         barcode_value = product_obj.barcode or None
@@ -136,7 +123,60 @@ class CarShopUpdateView(VentasPermisoMixin, View):
                 'venta_app:venta-index'
             )
         )
+class BuscarProductoView(VentasPermisoMixin, View):
 
+    def get(self, request, *args, **kwargs):
+        termino = request.GET.get('q', '').strip()
+
+        if len(termino) < 2:
+            return JsonResponse({'productos': []})
+
+        productos = Product.objects.filter(
+            barcode__isnull=True,
+            anulate=False,
+            name__icontains=termino
+        ).order_by('name')[:10]
+
+        resultados = [
+            {
+                'id': producto.id,
+                'name': producto.name,
+                'price': str(producto.sale_price),
+            }
+            for producto in productos
+        ]
+
+        return JsonResponse({'productos': resultados})
+
+class CarShopEditView(VentasPermisoMixin, View):
+
+    def post(self, request, *args, **kwargs):
+
+        car = get_object_or_404(
+            CarShop,
+            pk=self.kwargs['pk'],
+            user=request.user
+        )
+
+        form = CarShopEditForm(request.POST)
+
+        if form.is_valid():
+            car.count = form.cleaned_data['count']
+            car.save(update_fields=['count'])
+
+            messages.success(
+                request,
+                'Cantidad actualizada correctamente.'
+            )
+        else:
+            messages.error(
+                request,
+                'Ingrese una cantidad válida.'
+            )
+
+        return HttpResponseRedirect(
+            reverse('venta_app:venta-index')
+        )
 
 class CarShopDeleteView(VentasPermisoMixin, DeleteView):
     model = CarShop
@@ -229,6 +269,15 @@ class VentaVoucherHtml(VentasPermisoMixin, View):
             'detalle_productos': detalles,
         }
         return render(request, 'venta/voucher.html', data)
+
+class PruebaColumnasView(VentasPermisoMixin, View):
+    """
+    Página independiente para probar la impresión
+    de columnas en la impresora iMin.
+    """
+
+    def get(self, request, *args, **kwargs):
+        return render(request, 'venta/prueba_columnas.html')
 
 class VentaVoucherIminTest(VentasPermisoMixin, View):
     """

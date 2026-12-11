@@ -16,14 +16,10 @@ class VentaForm(forms.Form):
             }
         )
     )
-    product = forms.CharField(  # 👈 ahora es texto libre
+    product = forms.IntegerField(
     required=False,
-    widget=forms.TextInput(
-        attrs={
-            'placeholder': 'Nombre del producto (si no tiene código)',
-            'class': 'form-control',
-        }
-    )
+    min_value=1,
+    widget=forms.HiddenInput()
     )
     # ✅ ahora permite decimales
     count = forms.DecimalField(
@@ -82,6 +78,22 @@ class VentaVoucherForm(forms.Form):
         widget=forms.Select(
             attrs = {
                 'class': 'form-select',
+            }
+        )
+    )
+
+class CarShopEditForm(forms.Form):
+
+    count = forms.DecimalField(
+        min_value=Decimal('0.01'),
+        max_digits=10,
+        decimal_places=2,
+        widget=forms.NumberInput(
+            attrs={
+                'class': 'form-control',
+                'step': '0.01',
+                'min': '0.01',
+                'placeholder': 'Nueva cantidad',
             }
         )
     )
